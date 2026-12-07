@@ -2,7 +2,7 @@
 
 **RHELGuard** is a lightweight, read-only Python CLI that performs baseline security posture checks on **Red Hat Enterprise Linux 10** systems. Its goal is to make common hardening gaps visible to administrators and provide structured output that can be reviewed or consumed by automation.
 
-> **Status:** MVP v0.1.0. This is a learning and portfolio project, not a CIS/STIG certification tool, vulnerability scanner, or substitute for professional assessment. Its simplistic score is not a compliance rating.
+**v0.2.0** adds a read-only Ansible audit for local and remote hosts alongside the Python CLI.
 
 ## Features
 
@@ -78,7 +78,7 @@ python3 -m pytest -q
 ## Example output (illustrative)
 
 ```text
-RHELGuard v0.1.0 | server1.lab.example.com
+RHELGuard v0.2.0 | server1.lab.example.com
 ==============================================================
 [PASS   ] SELinux enforcing: Runtime mode: Enforcing
 [PASS   ] Firewalld active: firewalld.service: active
@@ -150,3 +150,39 @@ MIT — see [LICENSE](LICENSE).
 ## Contributing
 
 Issues and pull requests are welcome. For new checks, include unit tests for passing, failing, and inconclusive cases. Do not include real secrets, host credentials, or private audit reports in issues.
+
+## Ansible fleet audit
+
+Install `ansible-core` on the RHEL control node with `sudo dnf install ansible-core`.
+Managed hosts use SSH and a system Python interpreter supported by your version
+of Ansible. The playbook uses built-in modules and runs with the connecting
+user's permissions.
+
+From the repository root:
+
+```bash
+cp ansible/inventory.example.ini ansible/inventory.ini
+ansible-playbook -i ansible/inventory.ini ansible/audit.yml --limit rhelguard_local
+```
+
+To include a guest, uncomment its inventory entry, set its address and SSH
+username, and verify that you can log in with SSH. Then run:
+
+```bash
+ansible-playbook -i ansible/inventory.ini ansible/audit.yml
+```
+
+The Ansible audit checks SELinux runtime mode, the firewalld service state, and
+root filesystem usage. By default, root usage at or above 85% is a warning.
+Set a different threshold with `-e rhelguard_disk_warn_percent=90`.
+
+Each run prints a new private `ansible/reports-*/` directory containing one JSON
+report per inventory host. `coverage` describes whether the three checks could
+be evaluated. A `COMPLETE` report can contain failed findings. An
+`INCOMPLETE` report contains an unknown result or a partially unreachable host.
+An `UNREACHABLE` report records a host that could not be contacted for any check.
+Use the JSON findings and coverage for decisions. A successful playbook exit
+confirms report generation, even when a host is unreachable or a check fails.
+
+The commands inspect runtime state without applying remediation. The Python CLI
+documented above provides the original seven-check local audit.

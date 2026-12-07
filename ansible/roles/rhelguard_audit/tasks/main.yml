@@ -1,0 +1,36 @@
+---
+- name: Validate the root filesystem warning threshold
+  ansible.builtin.assert:
+    that:
+      - (rhelguard_disk_warn_percent | default(85) | string) is match('^[0-9]+$')
+      - rhelguard_disk_warn_percent | default(85) | int >= 1
+      - rhelguard_disk_warn_percent | default(85) | int <= 100
+
+- name: Collect read-only audit evidence
+  ansible.builtin.command:
+    argv: "{{ item.argv }}"
+  environment:
+    LC_ALL: C
+  loop:
+    - id: SELINUX
+      argv: [getenforce]
+    - id: FIREWALL
+      argv: [systemctl, is-active, firewalld.service]
+    - id: ROOT_FILESYSTEM
+      argv: [df, -P, /]
+  loop_control:
+    label: "{{ item.id }}"
+  changed_when: false
+  ignore_errors: true
+  ignore_unreachable: true
+  check_mode: false
+  timeout: 30
+  register: rhelguard_probes
+
+- name: Write the host audit report on the control node
+  ansible.builtin.template:
+    src: report.json.j2
+    dest: "{{ rhelguard_report_directory.path }}/{{ inventory_hostname | regex_replace('[^A-Za-z0-9_.-]', '_') | truncate(80, true, '') }}-{{ inventory_hostname | hash('sha256') }}.json"
+    mode: '0600'
+  delegate_to: localhost
+  check_mode: false

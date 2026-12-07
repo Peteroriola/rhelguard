@@ -2,6 +2,7 @@
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 import platform
+from . import __version__
 import subprocess
 from typing import Callable, List, Optional
 
@@ -41,7 +42,7 @@ def audit(runner: Callable = run_command, etc_dir: str = "/etc") -> dict:
     # Heuristic only; WARN counts as a non-pass. Unknown/skip excluded, not silently passed.
     score = round(100 * counts["PASS"] / evaluated) if evaluated else None
     return {
-        "tool": "rhelguard", "version": "0.1.0",
+        "tool": "rhelguard", "version": __version__,
         "timestamp_utc": datetime.now(timezone.utc).isoformat(),
         "hostname": platform.node(), "platform": platform.platform(),
         "score": score, "score_note": "Simple pass ratio; not a compliance certification",

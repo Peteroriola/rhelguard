@@ -1,0 +1,48 @@
+{%- set findings = [] -%}
+{%- set threshold = rhelguard_disk_warn_percent | default(85) | int -%}
+{%- for probe in rhelguard_probes.results | default([]) -%}
+  {%- set output = probe.stdout | default('') | trim -%}
+  {%- set rc = probe.rc | default(none) -%}
+  {%- set status = 'UNKNOWN' -%}
+  {%- set detail = output or probe.stderr | default('') | trim or probe.msg | default('No evidence returned') -%}
+  {%- if probe.unreachable | default(false) -%}
+    {%- set status = 'UNREACHABLE' -%}
+  {%- elif probe.item.id == 'SELINUX' and rc == 0 -%}
+    {%- if output == 'Enforcing' -%}
+      {%- set status = 'PASS' -%}
+    {%- elif output in ['Permissive', 'Disabled'] -%}
+      {%- set status = 'FAIL' -%}
+    {%- endif -%}
+  {%- elif probe.item.id == 'FIREWALL' -%}
+    {%- if rc == 0 and output == 'active' -%}
+      {%- set status = 'PASS' -%}
+    {%- elif rc == 3 and output in ['inactive', 'failed'] -%}
+      {%- set status = 'FAIL' -%}
+    {%- endif -%}
+  {%- elif probe.item.id == 'ROOT_FILESYSTEM' and rc == 0 and output.splitlines() | length == 2 -%}
+    {%- set columns = output.splitlines()[-1].rsplit(none, 5) -%}
+    {%- if columns | length == 6 and columns[4] is match('^[0-9]+%$') and columns[5] == '/' -%}
+      {%- set used = columns[4][:-1] | int -%}
+      {%- set status = 'WARN' if used >= threshold else 'PASS' -%}
+      {%- set detail = '/ is ' ~ used ~ '% used (warning threshold ' ~ threshold ~ '%)' -%}
+    {%- endif -%}
+  {%- endif -%}
+  {%- set _ = findings.append({'id': probe.item.id, 'status': status, 'detail': detail, 'return_code': rc}) -%}
+{%- endfor -%}
+{%- set statuses = findings | map(attribute='status') | list -%}
+{%- if statuses and statuses | reject('equalto', 'UNREACHABLE') | list | length == 0 -%}
+  {%- set coverage = 'UNREACHABLE' -%}
+{%- elif findings | length != 3 or 'UNKNOWN' in statuses or 'UNREACHABLE' in statuses -%}
+  {%- set coverage = 'INCOMPLETE' -%}
+{%- else -%}
+  {%- set coverage = 'COMPLETE' -%}
+{%- endif -%}
+{{ {
+  'tool': 'rhelguard',
+  'version': '0.2.0',
+  'backend': 'ansible',
+  'timestamp_utc': now(utc=true, fmt='%Y-%m-%dT%H:%M:%SZ'),
+  'hostname': inventory_hostname,
+  'coverage': coverage,
+  'findings': findings
+} | to_nice_json }}

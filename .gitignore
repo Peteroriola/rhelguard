@@ -7,3 +7,5 @@ build/
 dist/
 reports/
 .coverage
+/ansible/reports-*/
+/ansible/inventory.ini
