@@ -6,7 +6,10 @@
 - [x] Deterministic unit tests
 - [x] Installable Python CLI
 
-## v0.2 — Reliability and policy awareness
+## v0.2 — Local and remote Ansible audit
+- [x] Read-only checks and per-host JSON reports through Ansible
+
+## Future — Reliability and policy awareness
 - [ ] Interpret `sshd -T -C` for user/host/address contexts and account for `Match` blocks
 - [ ] Correctly distinguish intentionally uninstalled services from unavailable commands
 - [ ] Evaluate PAM active stack and effective pwquality configuration rather than only minlen files
@@ -21,7 +24,6 @@
 - [ ] Signed builds and release archives
 
 ## v1.0 — Controlled enterprise use
-- [ ] Remote execution through Ansible, no password handling in the CLI
 - [ ] Versioned rule catalog and documented false-positive paths
 - [ ] Tested against fresh RHEL 10 VMs and hardening variants
 - [ ] Optional opt-in remediation playbooks with safeguards and rollbacks

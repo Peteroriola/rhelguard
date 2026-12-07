@@ -1,0 +1,25 @@
+---
+- name: Audit RHEL hosts
+  hosts: rhelguard
+  gather_facts: false
+  strategy: linear
+  become: false
+
+  pre_tasks:
+    - name: Create a private report directory on the control node
+      ansible.builtin.tempfile:
+        path: "{{ playbook_dir }}"
+        state: directory
+        prefix: reports-
+      delegate_to: localhost
+      run_once: true
+      check_mode: false
+      register: rhelguard_report_directory
+
+    - name: Print the report directory
+      ansible.builtin.debug:
+        msg: "{{ rhelguard_report_directory.path }}"
+      run_once: true
+
+  roles:
+    - rhelguard_audit
